@@ -5,6 +5,7 @@ import http.server
 import io
 import json
 import os
+import runpy
 import signal
 import subprocess
 import sys
@@ -183,17 +184,9 @@ class Tests(unittest.TestCase):
             os.environ["DATAXAPI_API_KEY"] = "from-shell"
             self.assertEqual(app.find_key(), "from-shell")
 
-    def test_key_goes_nowhere_else(self):
-        command = [sys.executable, str(HERE / "transcripts.py"), *MIX, "--out", str(self.out)]
-        port = self.fake.server_port
-        for base in (f"http://0.0.0.0:{port}", f"http://[::1]:{port}", "http://api.dataxapi.com", "https://api.dataxapi.com.example.com",
-                     f"https://api.dataxapi.com@127.0.0.1:{port}", f"http://localhost@0.0.0.0:{port}", f"http://127.0.0.1:{port}/x"):
-            for more in ([], ["--plan"]):
-                run = subprocess.run(command + more, env={**os.environ, "DATAXAPI_API_KEY": "secret", "DATAXAPI_API_BASE": base, "no_proxy": "*"}, capture_output=True, text=True)
-                self.assertEqual(run.returncode, 1, base)
-                self.assertIn("Key 只发给 https://api.dataxapi.com", run.stderr)
-                self.assertNotIn("secret", run.stdout + run.stderr)
-        self.assertEqual((self.fake.keys, self.fake.asked), ([], []))
+    def test_the_address_is_fixed(self):
+        with patch.dict(os.environ, {"DATAXAPI_API_BASE": self.base}):
+            self.assertEqual(runpy.run_path(str(HERE / "transcripts.py"))["BASE"], "https://api.dataxapi.com/v1/")
 
     def test_a_redirect_is_not_followed(self):
         other = Fake()
@@ -254,8 +247,14 @@ class Tests(unittest.TestCase):
 
     def test_killed_in_the_middle(self):
         self.fake.slow = 1.2
-        env = {**os.environ, "DATAXAPI_API_KEY": "test", "DATAXAPI_API_BASE": self.base, "no_proxy": "127.0.0.1"}
-        command = [sys.executable, str(HERE / "transcripts.py"), *MIX, "--out", str(self.out)]
+        env = {**os.environ, "DATAXAPI_API_KEY": "test", "no_proxy": "127.0.0.1"}
+        # 另起的进程里先把请求换到本机的假服务，再照常运行脚本
+        swap = f"""import runpy, sys, urllib.request as u
+real = u.Request
+u.Request = lambda url, **more: real(url.replace("https://api.dataxapi.com", "{self.base}"), **more)
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")"""
+        command = [sys.executable, "-c", swap, str(HERE / "transcripts.py"), *MIX, "--out", str(self.out)]
         for stop in (signal.SIGKILL, signal.SIGINT, signal.SIGTERM):
             run = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             time.sleep(1.8)
