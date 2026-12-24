@@ -80,6 +80,9 @@ PLATFORMS = {
 }
 BASE = "https://api.dataxapi.com/v1/"
 SOURCE = "gh-bulk-video-transcripts"
+COMMAND = "python3 transcripts.py"
+if __package__:  # 从 PyPI 装的：命令是包名
+    SOURCE, COMMAND = "pypi-bulk-video-transcripts", "bulk-video-transcripts"
 HERE = Path(__file__).resolve().parent
 KEEP = 23 * 3600  # 同一个请求编号 24 小时内重发不会扣第二次；留一小时余量
 LONGEST = 7200  # 识别语音最长 2 小时
@@ -695,7 +698,7 @@ def main():
         if hasattr(stream, "reconfigure"):  # 一行一行马上显示；Windows 命令行打不出的字换成问号，不报错
             stream.reconfigure(line_buffering=True, errors="replace")
     sign_up = say(f"https://dataxapi.com/zh/signin/?button={SOURCE}", f"https://dataxapi.com/signin/?button={SOURCE}")
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__.replace("python3 transcripts.py", COMMAND), formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("links", nargs="*", help="视频链接、主页链接、整段分享文字 / video links, creators' pages, share texts")
     parser.add_argument("--file", type=Path, help="链接写在文件里 / a file of links")
     parser.add_argument("--creator", action="append", default=[], help="一个博主：主页链接，或他任意一条视频的链接 / a creator's page, or a link to any of their videos")

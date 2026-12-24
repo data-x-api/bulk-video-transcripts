@@ -1,0 +1,78 @@
+# The PyPI package: the same file as in this folder, with a command of its own.
+[build-system]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=24.1"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bulk-video-transcripts"
+version = "1.0.0"
+description = "批量视频转文字：小红书、B站、抖音、快手、视频号、TikTok、YouTube 视频链接或博主主页，一次提取全部文案和逐字稿，Markdown、CSV、SRT。Bulk video transcripts for YouTube, TikTok, Bilibili, Douyin, Xiaohongshu (RedNote) and Kuaishou, from links or a creator's page."
+dynamic = ["readme"]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "DataXAPI (Aurevant LLC)", email = "support@dataxapi.com" }]
+keywords = ["视频转文字", "批量视频转文字", "小红书视频转文字", "抖音文案提取", "B站字幕", "视频逐字稿", "video transcript", "youtube transcript", "tiktok transcript", "bilibili transcript", "douyin", "rednote", "srt", "dataxapi"]
+requires-python = ">=3.9"
+# Standard library only.
+dependencies = []
+classifiers = [
+  "Environment :: Console",
+  "Natural Language :: Chinese (Simplified)",
+  "Natural Language :: English",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3 :: Only",
+]
+
+[project.scripts]
+bulk-video-transcripts = "bulk_video_transcripts:main"
+
+[project.urls]
+Homepage = "https://dataxapi.com/zh/?ref=pypi-bulk-video-transcripts"
+Documentation = "https://dataxapi.com/zh/apis/?ref=pypi-bulk-video-transcripts"
+Source = "https://github.com/data-x-api/bulk-video-transcripts"
+Issues = "https://github.com/data-x-api/bulk-video-transcripts/issues"
+Pricing = "https://dataxapi.com/pricing/?ref=pypi-bulk-video-transcripts"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["LICENSE", "README.md", "transcripts.py"]
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+[tool.hatch.build.targets.wheel.force-include]
+"transcripts.py" = "bulk_video_transcripts/__init__.py"
+
+# The page on PyPI is the README with the installed command in place of the file, and links that work from there.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\(#([^)\s]+)\)'
+replacement = '](https://github.com/data-x-api/bulk-video-transcripts#\1)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|mailto:)([^)\s]+)\)'
+replacement = '](https://github.com/data-x-api/bulk-video-transcripts/blob/main/\1)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\b(ref|button)=gh-bulk-video-transcripts'
+replacement = '\1=pypi-bulk-video-transcripts'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'git clone https://github\.com/data\-x\-api/bulk\-video\-transcripts && cd bulk-video-transcripts'
+replacement = 'pipx install bulk-video-transcripts'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'python3 transcripts\.py'
+replacement = 'bulk-video-transcripts'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '--file examples/links\.txt'
+replacement = '--file links.txt'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'cp \.env\.example \.env'
+replacement = 'echo "DATAXAPI_API_KEY=dx_..." >> .env'
