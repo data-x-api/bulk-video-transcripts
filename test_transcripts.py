@@ -44,7 +44,7 @@ class Fake(http.server.ThreadingHTTPServer):
     def __init__(self):
         super().__init__(("127.0.0.1", 0), Handler)
         self.kept, self.bill, self.faults, self.seconds, self.jobs, self.asked = {}, {}, {}, {}, {}, []
-        self.posts, self.slow, self.turn = [], 0, threading.Lock()
+        self.posts, self.slow, self.turn, self.moved, self.keys = [], 0, threading.Lock(), None, []
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
     @property
@@ -127,6 +127,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         url, fake = urlsplit(self.path), self.server
         path, q = url.path[4:], dict(parse_qsl(url.query))
+        if self.headers["Authorization"]:
+            fake.keys.append(self.headers["Authorization"])
+            if fake.moved:
+                self.send_response(302)
+                self.send_header("Location", fake.moved + self.path)
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
         if path.startswith("catalog/"):
             return self.send(200, {"code": "ok", "data": {"capability": {"pricing": pricing(path.split("/")[-1])}}})
         if path == "calls":
@@ -175,6 +182,48 @@ class Tests(unittest.TestCase):
             self.assertEqual(app.find_key(), "from-file")
             os.environ["DATAXAPI_API_KEY"] = "from-shell"
             self.assertEqual(app.find_key(), "from-shell")
+
+    def test_key_goes_nowhere_else(self):
+        command = [sys.executable, str(HERE / "transcripts.py"), *MIX, "--out", str(self.out)]
+        port = self.fake.server_port
+        for base in (f"http://0.0.0.0:{port}", f"http://[::1]:{port}", "http://api.dataxapi.com", "https://api.dataxapi.com.example.com",
+                     f"https://api.dataxapi.com@127.0.0.1:{port}", f"http://localhost@0.0.0.0:{port}", f"http://127.0.0.1:{port}/x"):
+            for more in ([], ["--plan"]):
+                run = subprocess.run(command + more, env={**os.environ, "DATAXAPI_API_KEY": "secret", "DATAXAPI_API_BASE": base, "no_proxy": "*"}, capture_output=True, text=True)
+                self.assertEqual(run.returncode, 1, base)
+                self.assertIn("Key 只发给 https://api.dataxapi.com", run.stderr)
+                self.assertNotIn("secret", run.stdout + run.stderr)
+        self.assertEqual((self.fake.keys, self.fake.asked), ([], []))
+
+    def test_a_redirect_is_not_followed(self):
+        other = Fake()
+        self.addCleanup(other.server_close)
+        self.addCleanup(other.shutdown)
+        self.fake.moved = f"http://localhost:{other.server_port}"
+        self.assertEqual(self.run_it(MIX[0], key="secret"), 1)
+        self.assertTrue(self.fake.keys)
+        self.assertEqual((other.keys, other.asked), ([], []))
+        self.assertEqual(self.table()[0]["有没有稿"], "这次没取到")
+
+    def test_plan_asks_nothing_that_costs(self):
+        self.fake.posts = [{"id": f"{n}" * 11, "type": "video", "title": f"t{n}", "published_at": f"2026-12-{n:02d}T00:00:00Z", "ext": {"duration": 30}} for n in range(1, 5)]
+        page, ask = "https://www.youtube.com/@NASA", ["--creator", MIX[3], "--creator", "https://xhslink.com/m/abc", "--latest", "3"]
+        self.assertEqual(self.run_it("--plan", page, MIX[0], *ask), 0)
+        self.assertEqual((self.fake.asked, self.fake.keys, self.out.exists()), ([], [], False))
+        said = self.said.getvalue()
+        for part in ("YouTube · https://www.youtube.com/@NASA：列作品每页 $0.002，再转最近 3 条", "快手 · " + MIX[3] + "：列作品每页 $0.02，先查是谁 $0.002",
+                     "小红书 · https://xhslink.com/m/abc：列作品每页 $0.02，先查是谁 $0.02", "多长要跑起来才知道，先按 5 分钟以内算", "另加列作品，每页 $0.02、$0.002", "没花钱"):
+            self.assertIn(part, said)
+        self.assertEqual(self.run_it("--plan", page, MIX[0], *ask, key=""), 0)
+        self.assertIn(said.split("以上是报价")[0], self.said.getvalue())  # 有没有 Key，报的是同一个价
+        self.assertEqual(self.run_it(page, "--latest", "3"), 0)
+        asked, spent = len(self.fake.asked), self.fake.total
+        self.assertEqual(self.run_it("--plan", page, "--latest", "3"), 0)
+        self.assertIn("最多 $0.00。", self.said.getvalue())  # 取过的算 0
+        self.assertEqual(self.run_it("--plan", page, "--latest", "3", "--refresh"), 0)
+        self.assertIn("最多 $0.006，另加列作品，每页 $0.002", self.said.getvalue())
+        self.assertEqual(self.run_it(page, "--latest", "3"), 0)  # 报价没有动过记录
+        self.assertEqual((len(self.fake.asked), self.fake.total), (asked, spent))
 
     def test_mixed_batch_then_again_costs_nothing(self):
         self.assertEqual(self.run_it("--plan", *MIX), 0)
