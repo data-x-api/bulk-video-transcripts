@@ -54,14 +54,14 @@ python3 transcripts.py --file examples/links.txt         # 转
 换成你自己的：
 
 ```bash
-# 直接贴链接，几个平台混着
-python3 transcripts.py https://www.xiaohongshu.com/explore/… https://www.bilibili.com/video/BV… https://v.douyin.com/…
+# 直接贴链接，几个平台混着；链接两边加英文引号，带 ? 的才不会被终端认错
+python3 transcripts.py 'https://www.xiaohongshu.com/explore/…' 'https://www.bilibili.com/video/BV…' 'https://v.douyin.com/…'
 
 # 链接多，写进一个文件，一行一条；App 里“分享”复制出来的整段文字也认
 python3 transcripts.py --file links.txt --out 十月选题
 
 # 一个博主最近 20 条：给主页链接，或他任意一条视频的链接
-python3 transcripts.py --creator https://space.bilibili.com/8047632 --latest 20 --out B站弹幕网
+python3 transcripts.py --creator 'https://space.bilibili.com/8047632' --latest 20 --out B站弹幕网
 ```
 
 ## 各平台能不能转，多少钱
@@ -118,7 +118,7 @@ python3 transcripts.py --creator https://space.bilibili.com/8047632 --latest 20 
 用同一条命令再跑一次。
 
 - 每个请求发出前，先在 `out/.progress.sqlite3` 里记下编号和最高价；断线、关机、被掐断，下次用同一个编号去取回，不会扣两次。隔天再跑，取过的也不再花钱。
-- 2026-12-24 试过：六个平台的一批跑到一半掐断，同一条命令再跑 36 秒补完，逐个请求核对扣费，没有一次扣两遍。
+- 2026-12-24 从这个仓库重新下载试过：另外六条视频，中途强行掐断两次，第三次补完，一共 $0.0654，正好是六条各转一次的钱，逐个请求核对过扣费。
 - 总表里“这次没取到”“还没取”的，再跑就补；写着“没有”的不会重问，确实想再问一遍加 `--refresh`。
 - 博主发了新视频，加 `--refresh` 再跑，只转新的。
 
@@ -228,13 +228,13 @@ python3 transcripts.py --en --creator https://www.youtube.com/@NASA --latest 50 
 # TikTok: a list of links in a file, one per line
 python3 transcripts.py --en --file links.txt --out october
 
-# Captions in a given language
-python3 transcripts.py --en --captions es https://www.youtube.com/watch?v=…
+# Captions in a given language. Keep the quotes: many terminals trip over a ? in a link
+python3 transcripts.py --en --captions es 'https://www.youtube.com/watch?v=…'
 ```
 
 ### What to know
 
-- **If it is cut off**, run the same command again. Every request's ID and top price are saved before it is sent, so an answer that was lost is fetched again and not charged twice.
+- **If it is cut off**, run the same command again. Every request's ID and top price are saved before it is sent, so an answer that was lost is fetched again and not charged twice. On December 24 we killed a run of six videos twice; the third run finished it at $0.0654, the price of doing each once.
 - **`--max-spend`** is the most the output folder may cost over all runs, $0.50 by default. When it is reached, the videos left are named.
 - **`--plan`** quotes only. For a creator it has to list the videos first, which costs a page or two.
 - **`--refresh`** looks for the creator's new videos and asks again for those without a transcript.

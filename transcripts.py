@@ -422,7 +422,7 @@ def advance(api, video, captions):
         video["cost"] = rate["price"] + minutes * rate["per_minute"]
         if not video.get("queued"):
             video["queued"] = time.time()
-            print(say(f"  {label(platform)} · {video['title'][:30] or video['url']}：{minutes} 分钟的长视频，正在识别，好了就取",
+            print(say(f"  {label(platform)} · {video['title'][:30] or video['url']}：{minutes} 分钟，正在识别，好了就取",
                       f"  {label(platform)} · {video['title'][:30] or video['url']}: {minutes} minutes long, being transcribed, collected when ready"), flush=True)
             return item.get("retry_after_seconds") or 5
         got = api.ask(endpoint, {"job": job}, video["cost"], keep=lambda a: ((a.get("data") or {}).get("item") or {}).get("status") != "processing")
