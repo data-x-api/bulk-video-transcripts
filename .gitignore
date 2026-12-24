@@ -1,0 +1,5 @@
+.env
+out/
+links.txt
+!examples/links.txt
+__pycache__/
