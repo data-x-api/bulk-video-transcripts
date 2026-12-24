@@ -51,6 +51,13 @@ python3 transcripts.py --plan --file examples/links.txt  # 最多花多少，不
 python3 transcripts.py --file examples/links.txt         # 转
 ```
 
+不想下载代码，装了 [uv](https://docs.astral.sh/uv/) 的一条命令就能跑，`.env` 和输出都在当前文件夹：
+
+```bash
+uvx bulk-video-transcripts --plan "https://www.douyin.com/video/7722296509961620770"   # 最多花多少，不转
+uvx bulk-video-transcripts --creator "主页链接" --latest 20                             # 也可以 pipx install bulk-video-transcripts
+```
+
 换成你自己的：
 
 ```bash
