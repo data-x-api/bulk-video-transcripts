@@ -672,6 +672,9 @@ def find_key():
 def main():
     global ENGLISH
     ENGLISH = "--en" in sys.argv
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):  # 一行一行马上显示；Windows 命令行打不出的字换成问号，不报错
+            stream.reconfigure(line_buffering=True, errors="replace")
     sign_up = say(f"https://dataxapi.com/zh/signin/?button={SOURCE}", f"https://dataxapi.com/signin/?button={SOURCE}")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("links", nargs="*", help="视频链接、主页链接、整段分享文字 / video links, creators' pages, share texts")
