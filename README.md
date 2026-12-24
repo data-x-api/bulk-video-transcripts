@@ -131,7 +131,7 @@ python3 transcripts.py --creator 'https://space.bilibili.com/8047632' --latest 2
 | 小红书或视频号 100 条，每条 3 分钟 | $3.14 |
 | TikTok 或 YouTube 一个账号最近 100 条 | $0.20，加列作品 |
 
-- `--plan` 只报价，一分钱不花。给了博主的，写明列作品每页多少、最近 N 条最多多少；作品多长要跑起来才知道，先按 5 分钟以内算，更长的按实际分钟数。已经取过的算 0。
+- `--plan` 只报价，一分钱不花。没加它直接跑的，也先打印最多花多少，再开始列作品、转文字。给了博主的，写明列作品每页多少、最近 N 条最多多少；作品多长要跑起来才知道，先按 5 分钟以内算，更长的按实际分钟数。已经取过的算 0。
 - Key 只发给 `api.dataxapi.com`。
 - `--max-spend` 是这个输出文件夹一共最多花多少美元，默认 0.50，重跑多少次都算在一起。到了就停，写明还差哪几条。
 - 每次跑完，屏幕上写着这次花了多少、这个文件夹一共多少。
@@ -237,7 +237,7 @@ python3 transcripts.py --en --captions es 'https://www.youtube.com/watch?v=…'
 
 - **If it is cut off**, run the same command again. Every request's ID and top price are saved before it is sent, so an answer that was lost is fetched again and not charged twice. On December 24 we killed a run of six videos twice; the third run finished it at $0.0654, the price of doing each once.
 - **`--max-spend`** is the most the output folder may cost over all runs, $0.50 by default. When it is reached, the videos left are named.
-- **`--plan`** quotes and spends nothing. For a creator it gives the price of a page of the list and the most the latest N videos can cost. How long they are is only known once it runs, so speech recognition is quoted for up to 5 minutes a video; longer ones are charged by the minute. What this folder already has counts as $0.
+- **`--plan`** quotes and spends nothing. A run without it also prints the most it can cost before it starts. For a creator it gives the price of a page of the list and the most the latest N videos can cost. How long they are is only known once it runs, so speech recognition is quoted for up to 5 minutes a video; longer ones are charged by the minute. What this folder already has counts as $0.
 - **Your key** is sent to `api.dataxapi.com` only.
 - **`--refresh`** looks for the creator's new videos and asks again for those without a transcript.
 - **YouTube and TikTok** transcripts are the platforms' own captions: a video without captions has no transcript, and the table says so.

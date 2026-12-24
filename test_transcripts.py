@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import unittest
+import warnings
 from contextlib import redirect_stderr, redirect_stdout
 from decimal import Decimal
 from pathlib import Path
@@ -153,6 +154,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 class Tests(unittest.TestCase):
     def setUp(self):
+        warnings.simplefilter("ignore", ResourceWarning)  # 进程没退出，上一项留下的数据库连接会混进屏幕输出
         self.fake = Fake()
         self.addCleanup(self.fake.server_close)
         self.addCleanup(self.fake.shutdown)
@@ -318,6 +320,25 @@ runpy.run_path(sys.argv[0], run_name="__main__")"""
         self.assertEqual(self.run_it("https://www.youtube.com/@NASA", "--latest", "3", "--refresh"), 0)
         self.assertEqual([r["标题"] for r in self.table()], ["t3", "t9", "t7"])
         self.assertEqual(self.fake.total, Decimal("0.01") + Decimal("0.004") + Decimal("0.002"))
+
+    def test_a_direct_run_says_the_most_it_can_cost_before_the_first_charge(self):
+        self.fake.posts = [{"id": "1" * 11, "type": "video", "title": "t1", "published_at": "2026-12-20T00:00:00Z", "ext": {"duration": 30}}]
+        answer, said = self.fake.answer, []
+        self.fake.answer = lambda *asked: (said.append(self.said.getvalue()), answer(*asked))[1]
+        self.assertEqual(self.run_it("https://www.youtube.com/@NASA", "--latest", "1", "--max-spend", "0.3"), 0)
+        for part in ("列作品每页 $0.002，再转最近 1 条", "最多 $0.002，另加列作品，每页 $0.002", "上限 $0.30"):
+            self.assertIn(part, said[0])
+        self.assertEqual([a[0] for a in self.fake.asked], ["youtube.channels.videos.list", "youtube.videos.transcript.get"])
+        self.assertEqual((self.fake.total, len(self.table())), (Decimal("0.004"), 1))
+        self.assertEqual(self.run_it("https://www.youtube.com/@NASA", "--latest", "1"), 0)  # 列过的，只报一次
+        self.assertEqual((len(said), self.said.getvalue().count("一共 1 条视频")), (2, 1))
+
+    def test_the_table_has_no_formulas(self):
+        titles = ["=1+1", " =1+1", "\t+SUM(1)", "-好看", "@小王 看这个", "＝1+1", "-5", "买了, \"真香\"", "3-2=1"]
+        self.fake.posts = [{"id": f"{n}" * 11, "type": "video", "title": title, "author": {"name": "=1+1"}, "published_at": f"2026-12-{20 - n}T00:00:00Z", "ext": {"duration": 30}} for n, title in enumerate(titles, 1)]
+        self.assertEqual(self.run_it("https://www.youtube.com/@NASA", "--latest", "9"), 0)
+        self.assertEqual([r["标题"] for r in self.table()], [f"'{t}" for t in titles[:6]] + titles[6:])
+        self.assertEqual({r["作者"] for r in self.table()}, {"'=1+1"})
 
     def test_creator_from_a_video_link(self):
         self.fake.posts = [{"id": KS, "type": "video", "text": "x", "published_at": "2026-12-20T00:00:00Z"}]
